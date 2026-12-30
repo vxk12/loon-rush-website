@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/datenschutz", "destination": "/privacy" },
+    { "source": "/nutzungsbedingungen", "destination": "/terms" },
+    { "source": "/impressum", "destination": "/imprint" }
+  ]
+}

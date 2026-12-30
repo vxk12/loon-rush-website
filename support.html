@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loon Rush: Support</title>
+<meta name="description" content="Support for Loon Rush, the iPhone game by Viktor Rotgang.">
+<meta name="theme-color" content="#070B1E">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <img src="img/balloon.webp" alt="">
+    <a class="wordmark" href="./">Loon Rush</a>
+    <div class="spacer"></div>
+    <div class="langbar" role="group" aria-label="Sprache / Language">
+      <button type="button" data-switch="en" aria-pressed="true">English</button>
+      <button type="button" data-switch="de" aria-pressed="false">Deutsch</button>
+    </div>
+  </header>
+
+  <div class="lang" data-lang="de" lang="de" hidden>
+    <a class="home" href="./#de">← Zurück zu Loon Rush</a>
+    <nav aria-label="Rechtliches">
+      <a href="privacy.html#de">Datenschutz</a>
+      <a href="terms.html#de">Nutzungsbedingungen</a>
+      <a href="imprint.html#de">Impressum</a>
+      <a class="is-primary" aria-current="page" href="support.html#de">Support</a>
+    </nav>
+    <section>
+      <div class="head"><i aria-hidden="true">S</i><h2>Support</h2></div>
+      <p class="lede">Fragen, Fehler oder Ideen zu Loon Rush.</p>
+      <div class="blocks">
+        <div class="block">
+          <h3>Kontakt</h3>
+          <p><a href="mailto:support@rtgg-devs.com">support@rtgg-devs.com</a></p>
+          <p>Schreib bitte dein iPhone-Modell, deine iOS-Version und kurz das Problem dazu.</p>
+          <form class="contact" data-sent="Danke, deine Nachricht ist angekommen. Wir antworten dir per E-Mail." data-failed="Das hat gerade nicht geklappt. Versuch es noch einmal oder schreib an support@rtgg-devs.com.">
+            <label>Name (freiwillig)<input name="name" autocomplete="name" maxlength="100"></label>
+            <label>Deine E-Mail-Adresse<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Nachricht<textarea name="message" maxlength="5000" required></textarea></label>
+            <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+            <button type="submit">Nachricht senden</button>
+            <small>Wir nutzen deine Angaben nur, um dir zu antworten. Mehr steht im <a href="privacy.html#de">Datenschutz</a>.</small>
+            <p class="answer" role="status"></p>
+          </form>
+        </div>
+        <div class="block">
+          <h3>Häufige Fragen</h3>
+          <p><b>Wie steuere ich den Ballon?</b> Wisch mit dem Finger nach links oder rechts. Du kannst den Finger irgendwo aufsetzen, der Ballon folgt der Bewegung.</p>
+          <p><b>Wie besiege ich einen Boss?</b> Zurückschlagen geht nicht. Weich 100 Sekunden lang aus, dann zieht er ab.</p>
+          <p><b>Was passiert, wenn ich das Spiel lösche?</b> Dein Spielstand liegt nur auf deinem iPhone und wird mitgelöscht.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="lang" data-lang="en" lang="en">
+    <a class="home" href="./">← Back to Loon Rush</a>
+    <nav aria-label="Legal">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="imprint.html">Imprint</a>
+      <a class="is-primary" aria-current="page" href="support.html">Support</a>
+    </nav>
+    <section>
+      <div class="head"><i aria-hidden="true">S</i><h2>Support</h2></div>
+      <p class="lede">Questions, bug reports or ideas about Loon Rush.</p>
+      <div class="blocks">
+        <div class="block">
+          <h3>Getting in touch</h3>
+          <p><a href="mailto:support@rtgg-devs.com">support@rtgg-devs.com</a></p>
+          <p>Please include your iPhone model, iOS version and a short description of the problem.</p>
+          <form class="contact" data-sent="Thanks, your message has arrived. We'll reply by email." data-failed="That didn't work just now. Try again or write to support@rtgg-devs.com.">
+            <label>Name (optional)<input name="name" autocomplete="name" maxlength="100"></label>
+            <label>Your email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Message<textarea name="message" maxlength="5000" required></textarea></label>
+            <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+            <button type="submit">Send message</button>
+            <small>We only use your details to reply to you. More in the <a href="privacy.html">Privacy Policy</a>.</small>
+            <p class="answer" role="status"></p>
+          </form>
+        </div>
+        <div class="block">
+          <h3>Common questions</h3>
+          <p><b>How do I steer the balloon?</b> Drag your finger left or right. You can put it down anywhere, the balloon follows the movement.</p>
+          <p><b>How do I beat a boss?</b> You can't hit back. Dodge for 100 seconds and it leaves.</p>
+          <p><b>What happens if I delete the game?</b> Your progress is stored only on your iPhone and is deleted with it.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <b>Loon Rush</b>
+    <span>Viktor Rotgang · <a href="mailto:support@rtgg-devs.com">support@rtgg-devs.com</a></span>
+  </footer>
+
+</div>
+<script src="legal.js"></script>
+<script src="contact-form.js"></script>
+</body>
+</html>

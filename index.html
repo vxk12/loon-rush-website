@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de="Loon Rush – Weich den Meteoriten aus. Übersteh die Bosse.">Loon Rush – Dodge the meteors. Outlast the bosses.</title>
+<meta name="description" content="Loon Rush is a dodging game for iPhone: steer your balloon through falling meteors, outlast five bosses and collect 29 balloons.">
+<meta name="theme-color" content="#070B1E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Loon Rush">
+<meta property="og:description" content="Steer your balloon through falling meteors, outlast five bosses and collect 29 balloons.">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" as="image" href="img/hero.jpg">
+<style>
+  /* Same layout as getemba.app, in Loon Rush's look: the night sky of the menu, the orange balloon,
+     the gold of the Loon Pass and the game's heavy rounded type.
+     Shapes: everything you press is a pill, every surface is 28px, the phones are 44px. */
+  :root {
+    --ground: #070B1E;
+    --raised: #121A3A;
+    --line: #27325F;
+    --ink: #FFFFFF;
+    --ink-soft: #B4C0E4;
+    --ink-faint: #8290BD;
+    --gold: #FFD05A;
+    --accent: #FF8F2B;
+    --accent-ink: #2B1200;
+    --sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  /* clip, not hidden: on iOS anything wider than the screen otherwise widens the page and it opens zoomed in. */
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; }
+  .wrap { width: min(1160px, 100% - 32px); margin-inline: auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* The light behind the hero: one violet, one blue, drifting slowly. */
+  .aura { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .aura::before, .aura::after {
+    content: ""; position: absolute; border-radius: 50%; filter: blur(80px);
+  }
+  .aura::before { width: 60vmax; height: 60vmax; left: 40%; top: -25vmax; background: rgb(132 84 255 / 0.17); }
+  .aura::after { width: 45vmax; height: 45vmax; left: -15vmax; top: 30vh; background: rgb(76 96 255 / 0.20); }
+  main, header, footer { position: relative; z-index: 1; }
+
+  /* ---------------- Top bar ---------------- */
+
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-size: 1.6rem; }
+  .brand { font-weight: 900; letter-spacing: -0.01em; }
+  .brand img { width: 32px; }
+  .lang { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); }
+  .lang button {
+    font: 700 0.8rem/1 var(--sans); color: var(--ink-soft); background: none; border: 0;
+    border-radius: 999px; padding: 8px 12px; cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  .lang button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* ---------------- Hero ---------------- */
+
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: 48px;
+    min-height: calc(100dvh - 72px); padding: 24px 0 64px;
+  }
+  .hero h1 {
+    font-weight: 900;
+    font-size: clamp(3rem, 6.4vw, 5.2rem); line-height: 1.02; letter-spacing: -0.02em;
+    margin: 0 0 22px; text-wrap: balance;
+  }
+  /* The headline lights up word by word. */
+  .hero h1 .w { transition: opacity 0.5s var(--ease), text-shadow 0.8s var(--ease); }
+  .js .hero h1 .w { opacity: 0.22; }
+  .js .hero h1 .w.lit { opacity: 1; text-shadow: 0 0 34px rgb(255 143 43 / 0.45); }
+  .hero .kicker { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; color: var(--gold); }
+  .hero .sub { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--ink-soft); max-width: 34ch; margin: 0 0 32px; }
+
+  /* ---------------- App Store badge ---------------- */
+
+  /* Drawn after Apple's black badge. Not a link yet: once the game is out, turn all three <span class="store">
+     into <a class="store" href="https://apps.apple.com/app/id…"> and change "Coming soon to the" to "Download on the". */
+  .store {
+    display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 22px 0 18px; border-radius: 12px;
+    background: #000; color: #fff; border: 1px solid #A6A6A6; text-decoration: none; transition: transform 0.2s var(--ease);
+  }
+  .store svg { width: 30px; height: 30px; margin-top: -3px; }
+  .store span { display: flex; flex-direction: column; font: 600 1.6rem/1 var(--sans); letter-spacing: -0.02em; }
+  .store small { font: 500 0.78rem/1.2 var(--sans); letter-spacing: 0.01em; }
+  a.store:hover { transform: translateY(-2px); }
+  a.store:active { transform: scale(0.97); }
+  .store:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+  /* ---------------- Phone ---------------- */
+
+  .phone {
+    position: relative; width: min(310px, 80vw); aspect-ratio: 660 / 1434; margin-inline: auto;
+    border-radius: 44px; overflow: hidden; background: #0B1026;
+    box-shadow: 0 0 0 1px rgb(160 180 255 / 0.18), 0 0 0 9px #10162E, 0 0 0 10px rgb(160 180 255 / 0.12),
+                0 40px 90px -20px rgb(0 0 0 / 0.7), 0 0 120px -30px rgb(255 143 43 / 0.5);
+  }
+  .phone > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.7s var(--ease); }
+  .hero .phone { transform: rotate(2deg); }
+
+  /* ---------------- Hero phone: recorded from the game ---------------- */
+  .phone { container-type: inline-size; }
+  .phone.demo { aspect-ratio: 390 / 844; border-radius: 15.4% / 7.1%; }
+  .phone > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  /* ---------------- The game itself, playable ---------------- */
+
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; justify-content: center; height: 58px; padding: 0 30px; border: 0; border-radius: 999px;
+    background: var(--accent); color: var(--accent-ink); font: 900 1.15rem/1 var(--sans); text-decoration: none; cursor: pointer;
+    transition: transform 0.2s var(--ease);
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @media (hover: hover) { .pill:hover { transform: translateY(-2px); } }
+
+  .try { text-align: center; }
+  .try > p { color: var(--ink-soft); font-size: 1.12rem; max-width: 44ch; margin: 0 auto; }
+  /* As large as fits on one screen, so nothing falls out of view while playing. */
+  .phone.play { width: min(380px, 86vw, (100dvh - 90px) * 0.462); aspect-ratio: 390 / 844; margin-top: 44px; border-radius: 15.4% / 7.1%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .phone.play[data-state="running"], .phone.play[data-state="popped"], .phone.play[data-state="flying"] { touch-action: none; }
+  .phone.play canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .phone.play .hud { position: absolute; inset: 11% 0 auto; pointer-events: none; text-shadow: 0 1cqw 3cqw rgb(0 0 0 / 0.5); }
+  .phone.play .score { font: 900 11cqw/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .phone.play .cover {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw;
+    background: rgb(7 11 30 / 0.5); transition: opacity 0.25s var(--ease);
+  }
+  .phone.play .cover b { font: 900 11cqw/1.05 var(--sans); letter-spacing: -0.01em; }
+  .phone.play .cover b.final { font-size: 24cqw; font-variant-numeric: tabular-nums; }
+  .phone.play .cover p { margin: 0 8cqw; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+  .phone.play .cover .points { color: var(--gold); font-weight: 900; }
+  .phone.play .cover .pill { margin-top: 3cqw; }
+  /* Each part of the cover belongs to one state of the game. */
+  .phone.play[data-state="running"] .cover, .phone.play[data-state="popped"] .cover, .phone.play[data-state="flying"] .cover { opacity: 0; visibility: hidden; transition: opacity 0.25s var(--ease), visibility 0.25s; }
+  .phone.play[data-state="ready"] .hud, .phone.play[data-state="over"] .hud, .phone.play[data-state="done"] .hud { visibility: hidden; }
+  .phone.play:not([data-state="ready"]) .on-ready, .phone.play:not([data-state="paused"]) .on-paused,
+  .phone.play:not([data-state="over"]) .on-over, .phone.play:not([data-state="done"]) .on-done, .phone.play[data-state="done"] .again { display: none; }
+  .phone.play .store { margin-top: 3cqw; text-align: left; }
+  .by-mouse { display: none; }
+  @media (hover: hover) and (pointer: fine) { .by-mouse { display: inline; } .by-touch { display: none; } }
+
+  /* ---------------- Five bosses on the left, the balloons to swipe on the right ---------------- */
+
+  .daily { text-align: center; }
+  .daily > p { color: var(--ink-soft); font-size: 1.12rem; max-width: 44ch; margin: 0 auto; }
+  .duo { display: flex; justify-content: center; align-items: flex-start; gap: clamp(20px, 5vw, 72px); margin-top: 64px; }
+  .duo .phone { margin: 0; width: min(290px, 44vw); }
+  .daily .hint { margin-top: 28px; font-size: 0.9rem; color: var(--ink-faint); }
+
+  .boss img { opacity: 0; }
+  .boss img.on { opacity: 1; }
+  .feed::before, .phone.play::before {
+    content: ""; position: absolute; left: 35%; right: 35%; top: 1.8%; aspect-ratio: 3.4; border-radius: 99px; background: #000; z-index: 1;
+  }
+  .feed::after {
+    content: attr(data-label); position: absolute; left: 0; right: 0; top: 10.5%; text-align: center;
+    font: 900 7.4cqw/1 var(--sans); letter-spacing: 0.12em; color: #fff; text-shadow: 0 0 5cqw rgb(120 150 255 / 0.8);
+  }
+  /* Real cards you can swipe away, they come round again. */
+  .deck { position: absolute; left: 6.1%; right: 6.1%; top: 19%; height: 66%; touch-action: pan-y; outline: none; }
+  .deck:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 7cqw; }
+  .card {
+    position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5.5cqw; border-radius: 7cqw;
+    background: radial-gradient(circle at 50% 42%, rgb(from var(--c) r g b / 0.45), transparent 62%), linear-gradient(170deg, #26346F, #141C42 80%);
+    box-shadow: inset 0 0 0 0.7cqw rgb(from var(--c) r g b / 0.75), 0 3cqw 8cqw rgb(0 0 0 / 0.35);
+    transform: translateY(calc(var(--i) * 3.4cqw)) scale(calc(1 - var(--i) * 0.05)); transform-origin: 50% 100%;
+    z-index: calc(10 - var(--i)); opacity: calc(1 - var(--i) * 0.35);
+    transition: transform 0.45s var(--ease), opacity 0.45s var(--ease);
+    color: #fff; cursor: grab; user-select: none; -webkit-user-select: none;
+  }
+  .card.gone { opacity: 0; }
+  .card:active { cursor: grabbing; }
+  .card img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 4cqw; pointer-events: none; filter: drop-shadow(0 3cqw 5cqw rgb(0 0 0 / 0.45)); }
+  .card b { text-align: center; font-weight: 900; font-size: 7.6cqw; line-height: 1.15; }
+  .card span { text-align: center; font: 800 3.8cqw/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c); margin: 1.6cqw 0 1cqw; }
+
+  /* Only the front card shows its text, otherwise the next one peeks out below it. */
+  .card b, .card span { opacity: calc(1 - var(--i) * 2); transition: opacity 0.3s; }
+
+  /* A finger that shows the cards can be swiped, until someone tries it. */
+  .finger {
+    position: absolute; left: 50%; top: 62%; width: 17cqw; margin-left: -6cqw; z-index: 20; pointer-events: none;
+    color: #fff; filter: drop-shadow(0 1.5cqw 3cqw rgb(0 0 0 / 0.45)); opacity: 0;
+  }
+  .finger svg { display: block; width: 100%; }
+  .finger::before {
+    content: ""; position: absolute; left: 43%; top: 5%; width: 13cqw; height: 13cqw; margin: -6.5cqw 0 0 -6.5cqw;
+    border-radius: 50%; background: rgb(255 255 255 / 0.35); transform: scale(0); opacity: 0;
+  }
+  .finger.go { animation: finger 1.25s cubic-bezier(0.45, 0, 0.25, 1) forwards; }
+  .finger.go::before { animation: press 1.25s ease-out forwards; }
+  @keyframes finger {
+    0% { opacity: 0; transform: translate(0, 4cqw) scale(1.15); }
+    18% { opacity: 1; transform: translate(0, 0) scale(1); }
+    30% { opacity: 1; transform: translate(0, 0) scale(0.94); }
+    78% { opacity: 1; transform: translate(calc(var(--dir) * 34cqw), -2cqw) scale(0.94); }
+    100% { opacity: 0; transform: translate(calc(var(--dir) * 42cqw), -3cqw) scale(1); }
+  }
+  @keyframes press { 0%, 22% { opacity: 0; transform: scale(0); } 32% { opacity: 1; transform: scale(1); } 78% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.3); } }
+
+
+  /* ---------------- Steps: sticky phone on the left, the steps scroll past ---------------- */
+
+  section { padding: clamp(72px, 12vw, 140px) 0; }
+  h2 {
+    font-weight: 900; font-size: clamp(2rem, 4.2vw, 3.2rem);
+    line-height: 1.1; letter-spacing: -0.015em; margin: 0 0 18px; text-wrap: balance;
+  }
+  .steps { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 64px; }
+  .steps .stage { position: sticky; top: calc(50dvh - 300px); height: 600px; display: grid; place-items: center; }
+  .steps .stage img { opacity: 0; }
+  .steps .stage img.on { opacity: 1; }
+  .steps h2 { margin-bottom: 8px; }
+  .step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; max-width: 30rem; }
+  .step .num {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 18px;
+    font-weight: 800; color: var(--ink-faint); border: 1px solid var(--line);
+    transition: color 0.4s, background 0.4s, border-color 0.4s;
+  }
+  .step.on .num { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .step h3 { font-weight: 900; font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.15; margin: 0 0 10px; }
+  .step p { margin: 0; color: var(--ink-soft); font-size: 1.1rem; }
+  .step .shot { display: none; }
+  .js .step h3, .js .step p { transition: opacity 0.5s; }
+  .js .step:not(.on) h3, .js .step:not(.on) p { opacity: 0.35; }
+
+  /* ---------------- One statement ---------------- */
+
+  .truth { text-align: center; }
+  .truth blockquote {
+    font-weight: 900; font-size: clamp(2.2rem, 6vw, 4.6rem); line-height: 1.05; letter-spacing: -0.02em;
+    margin: 0 auto 28px; max-width: 16ch; text-wrap: balance;
+  }
+  .truth blockquote em { font-style: normal; color: var(--gold); }
+  .truth p { color: var(--ink-soft); max-width: 46ch; margin: 0 auto; font-size: 1.12rem; }
+
+  /* ---------------- What else: a bento of three ---------------- */
+
+  .bento { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: auto auto; gap: 16px; }
+  .tile {
+    position: relative; overflow: hidden; border-radius: 28px; background: var(--raised);
+    border: 1px solid var(--line); padding: 32px;
+  }
+  .tile h3 { font-weight: 900; font-size: 1.7rem; line-height: 1.15; margin: 0 0 8px; }
+  .tile p { margin: 0; color: var(--ink-soft); max-width: 30ch; }
+  .tile .icon { width: 28px; height: 28px; color: var(--gold); margin-bottom: 18px; }
+  .tile.pass { grid-row: span 2; display: flex; flex-direction: column; padding-bottom: 0; }
+  .tile.pass .crop { margin: 32px auto 0; width: min(300px, 90%); border-radius: 40px 40px 0 0; overflow: hidden; flex: 1; min-height: 0;
+                       box-shadow: 0 0 0 1px rgb(160 180 255 / 0.18); }
+  /* Taken out of the flow so the screenshot's own height can't stretch the tile; it fills whatever the tile has left. */
+  .tile.pass .crop { position: relative; }
+  .tile.pass .crop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .tile.chests { display: flex; flex-direction: column; padding-right: 0; padding-bottom: 0; }
+  .tile.chests p { padding-right: 32px; margin-bottom: 26px; }
+  /* The three chests, running off the tile's corner. */
+  .tile.chests .peek { margin: auto 0 0; height: 230px; flex: none; display: flex; align-items: flex-end; overflow: hidden; }
+  .tile.chests .peek img { width: 34%; flex: none; margin: 0 -1% -14px 0; filter: drop-shadow(0 10px 20px rgb(0 0 0 / 0.5)); }
+  .tile.private h3, .tile.private p { padding-right: 104px; }
+  .vault { position: absolute; right: 30px; top: 26px; width: 78px; filter: drop-shadow(0 8px 22px rgb(255 190 60 / 0.35)); }
+  .pills { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; }
+  .pills li {
+    display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    color: var(--gold); background: rgb(255 208 90 / 0.1); border: 1px solid rgb(255 208 90 / 0.25);
+  }
+  .pills svg { width: 15px; height: 15px; }
+  .tile.private { background: radial-gradient(circle at 85% 15%, rgb(132 84 255 / 0.3), transparent 55%), var(--raised); }
+
+  /* ---------------- Last call ---------------- */
+
+  .last { text-align: center; }
+  .last .balloon { width: 150px; margin: 0 auto 28px; filter: drop-shadow(0 0 40px rgb(255 143 43 / 0.55)); }
+  .last h2 { margin-bottom: 12px; }
+  .last > .wrap > p { color: var(--ink-soft); margin: 0 0 32px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--ink-faint); font-size: 0.9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { color: var(--ink-soft); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+
+  /* Sections rise in as they come into view. */
+  .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .aura::before { animation: drift 18s ease-in-out infinite alternate; }
+    .aura::after { animation: drift 24s ease-in-out infinite alternate-reverse; }
+    .last .balloon { animation: bob 5s ease-in-out infinite; }
+    .hero .phone { animation: float 7s ease-in-out infinite; }
+    @media (max-width: 860px) { .hero .phone { animation: none; } }
+  }
+  @keyframes drift { to { transform: translate(-8vmax, 6vmax) scale(1.08); } }
+  @keyframes bob { 50% { transform: translateY(-14px) rotate(2deg); } }
+  @keyframes float { 50% { transform: rotate(2deg) translateY(-12px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .js .reveal, .js .hero h1 .w { opacity: 1; transform: none; transition: none; }
+    .phone > img, .step h3, .step p { transition: none; }
+  }
+
+  /* ---------------- Phones and small tablets: one column ---------------- */
+
+  @media (max-width: 860px) {
+    section { padding: 64px 0; }
+    .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 44px; padding: 12px 0 24px; }
+    .hero .sub { max-width: none; margin-bottom: 26px; }
+    /* Phones at a size you can take in at a glance, not a whole screen each. */
+    .phone { width: min(250px, 66vw); border-radius: 36px; }
+    .hero .phone { transform: none; }
+    /* Side by side they get too narrow to read or swipe, so they stack. */
+    .duo { flex-direction: column; align-items: center; margin-top: 36px; gap: 32px; }
+    .duo .phone { width: min(250px, 66vw); }
+    .daily .hint { margin-top: 16px; }
+    .steps { grid-template-columns: 1fr; gap: 0; }
+    .steps .stage { display: none; }
+    .step { min-height: 0; padding: 32px 0 8px; max-width: none; }
+    .step .shot { display: block; position: relative; width: min(220px, 58vw); margin: 24px auto 0; }
+    .truth blockquote { margin-bottom: 20px; }
+    .tile.pass .crop { flex: none; height: 400px; }
+    .js .step:not(.on) h3, .js .step:not(.on) p { opacity: 1; }
+    .bento { grid-template-columns: 1fr; }
+    .tile.pass { grid-row: auto; }
+    .tile.chests .peek { height: 118px; }
+    .vault { width: 58px; right: 24px; top: 22px; }
+    .tile.private h3, .tile.private p { padding-right: 74px; }
+  }
+  @media (max-width: 480px) {
+    .tile { padding: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="wrap bar">
+  <a class="brand" href="./"><img src="img/balloon.webp" alt="">Loon Rush</a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-set="en" aria-pressed="true">EN</button>
+    <button type="button" data-set="de" aria-pressed="false">DE</button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <p class="kicker" data-de="Das Ausweichspiel fürs iPhone">The dodging game for iPhone</p>
+      <h1 data-de="Alles fällt. Du nicht.">Everything falls. You don't.</h1>
+      <p class="sub" data-de="Steuere deinen Ballon durch fallende Meteoriten, übersteh fünf Bosse und sammle neue Ballons.">Steer your balloon through falling meteors, outlast five bosses and collect new balloons.</p>
+      <div class="cta">
+        <a class="pill go-play" href="#play" data-de="Jetzt spielen">Play now</a>
+        <span class="store"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small data-de="Bald im">Coming soon to the</small>App Store</span></span>
+      </div>
+    </div>
+    <div class="phone demo" role="img" aria-label="Gameplay: a balloon dodges meteors, then faces the bosses" data-de-aria="Aus dem Spiel: Ein Ballon weicht Meteoriten aus und trifft dann auf die Bosse">
+      <video src="img/hero.mp4" poster="img/hero.jpg" autoplay muted loop playsinline preload="auto"></video>
+    </div>
+  </div>
+
+  <section class="wrap try" id="play" aria-labelledby="try">
+    <h2 id="try" class="reveal" data-de="Spiel gleich hier.">Play it right here.</h2>
+    <p class="reveal" data-de="20 Sekunden Vorgeschmack, direkt im Browser. Schaffst du sie ohne Treffer?">A 20-second taste, right in your browser. Can you make it without a hit?</p>
+    <div class="phone play" data-state="ready">
+      <img src="img/game-sky.webp" alt="" loading="lazy" draggable="false">
+      <canvas role="img" aria-label="Loon Rush: steer the balloon through falling meteors" data-de-aria="Loon Rush: Steuere den Ballon durch fallende Meteoriten"></canvas>
+      <div class="hud"><div class="score">0</div></div>
+      <div class="cover">
+        <b class="on-ready">Loon Rush</b>
+        <p class="on-ready"><span class="by-touch" data-de="Wisch nach links und rechts, um auszuweichen.">Swipe left and right to dodge.</span><span class="by-mouse" data-de="Weich mit der Maus oder den Pfeiltasten aus.">Dodge with your mouse or the arrow keys.</span></p>
+        <b class="on-paused" data-de="Pause">Paused</b>
+        <b class="on-over final">0</b>
+        <p class="on-over" data-de="Getroffen! Schaffst du die 20 Sekunden?">Hit! Can you last the 20 seconds?</p>
+        <b class="on-done" data-de="Weiter geht's in der App">Keep flying in the app</b>
+        <p class="on-done points"><span class="final">0</span> <span data-de="Punkte ohne Treffer">points without a hit</span></p>
+        <p class="on-done" data-de="Dort warten fünf Bosse, 29 Ballons und ein Endlosmodus ohne Zeitlimit.">Five bosses, 29 balloons and an endless mode with no time limit are waiting.</p>
+        <span class="store on-done"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small data-de="Bald im">Coming soon to the</small>App Store</span></span>
+        <button type="button" class="pill again"><span class="on-ready" data-de="Spielen">Play</span><span class="on-paused" data-de="Weiter">Continue</span><span class="on-over" data-de="Nochmal">Play again</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap daily" aria-labelledby="bosses">
+    <h2 id="bosses" class="reveal" data-de="Fünf Bosse. 29 Ballons.">Five bosses. 29 balloons.</h2>
+    <p class="reveal" data-de="Meteoriten über der Burg, Eis aus dem Schneesturm, Laser aus dem Alien-Schiff: Jeder Boss kämpft anders. Welchen Ballon du dabei trägst, suchst du dir aus.">Meteors over the castle, ice from the blizzard, lasers from an alien ship: every boss fights differently. Which balloon you wear is up to you.</p>
+    <div class="duo">
+      <div class="phone boss" role="img" aria-label="The five boss fights of Loon Rush, one after another" data-de-aria="Die fünf Bosskämpfe von Loon Rush nacheinander">
+        <img class="on" src="img/boss1.webp" alt="" loading="lazy">
+        <img src="img/boss2.webp" alt="" loading="lazy">
+        <img src="img/boss3.webp" alt="" loading="lazy">
+        <img src="img/boss4.webp" alt="" loading="lazy">
+        <img src="img/boss5.webp" alt="" loading="lazy">
+      </div>
+      <div class="phone feed" data-label="BALLOONS" data-de-label="BALLONS">
+        <img src="img/sky.webp" alt="" loading="lazy">
+        <div class="deck" tabindex="0" role="button" aria-label="Next balloon" data-de-aria="Nächster Ballon"></div>
+        <div class="finger" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,104v50.93c0,46.2-36.85,84.55-83,85.06A83.71,83.71,0,0,1,80.6,215.4C58.79,192.33,34.15,136,34.15,136a16,16,0,0,1,6.53-22.23c7.66-4,17.1-.84,21.4,6.62l21,36.44a6.09,6.09,0,0,0,6,3.09l.12,0A8.19,8.19,0,0,0,96,151.74V32a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V104a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25V88a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V112a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25v-7.28c0-8.61,6.62-16,15.23-16.43A16,16,0,0,1,224,104Z"/></svg></div>
+      </div>
+    </div>
+    <p class="hint" data-de="Probier es: Wisch die Ballons weg.">Try it: swipe the balloons away.</p>
+  </section>
+
+  <section class="wrap steps" aria-labelledby="how">
+    <div class="stage" aria-hidden="true">
+      <div class="phone">
+        <img class="on" src="img/dodge.webp" alt="">
+        <img src="img/fight.webp" alt="">
+        <img src="img/chest.webp" alt="">
+      </div>
+    </div>
+    <div>
+      <h2 id="how" class="reveal" data-de="Ein Finger reicht.">One finger is enough.</h2>
+      <div class="step on" data-i="0">
+        <div class="num">1</div>
+        <h3 data-de="Wischen zum Ausweichen">Drag to dodge</h3>
+        <p data-de="Dein Ballon folgt deinem Finger. Schlüpf durch die Lücken, jeder Brocken, dem du ausweichst, bringt Punkte.">Your balloon follows your finger. Slip through the gaps, every rock you dodge scores.</p>
+        <div class="phone shot"><img src="img/dodge.webp" alt="A phoenix balloon dodging burning meteors over a mountain sunset" data-de-alt="Ein Phönix-Ballon weicht brennenden Meteoriten vor einem Sonnenuntergang aus" loading="lazy"></div>
+      </div>
+      <div class="step" data-i="1">
+        <div class="num">2</div>
+        <h3 data-de="Übersteh den Boss">Outlast the boss</h3>
+        <p data-de="Jede Welt ist ein Kampf. Übersteh ihn, und die nächste Welt geht auf.">Every world is one fight. Survive it and the next world opens.</p>
+        <div class="phone shot"><img src="img/fight.webp" alt="A balloon under attack from the Donut King" data-de-alt="Ein Ballon wird vom Donut King angegriffen" loading="lazy"></div>
+      </div>
+      <div class="step" data-i="2">
+        <div class="num">3</div>
+        <h3 data-de="Öffne eine Truhe">Open a chest</h3>
+        <p data-de="Tausch deine Münzen und Diamanten gegen eine Truhe und schau, welcher Ballon herauskommt.">Trade your coins and diamonds for a chest and see which balloon comes out.</p>
+        <div class="phone shot"><img src="img/chest.webp" alt="A mythic chest in Loon Rush" data-de-alt="Eine mythische Truhe in Loon Rush" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="truth reveal">
+    <div class="wrap">
+      <blockquote data-de="100 Sekunden. <em>Ein</em> Ballon.">100 seconds. <em>One</em> balloon.</blockquote>
+      <p data-de="So lange dauert ein Bosskampf. Zurückschlagen kannst du nicht, nur ausweichen. Es wird eng, aber eine Lücke gibt es immer.">That's how long a boss fight lasts. You can't hit back, only dodge. It gets tight, but there is always a gap.</p>
+    </div>
+  </section>
+
+  <section class="wrap bento" aria-label="More in Loon Rush" data-de-aria="Mehr in Loon Rush">
+    <div class="tile pass reveal">
+      <h3 data-de="Der Loon Pass">The Loon Pass</h3>
+      <p data-de="Jeder Endloslauf bringt XP. 100 Stufen voller Münzen, Diamanten und Truhen.">Every endless run earns XP. 100 tiers of coins, diamonds and chests.</p>
+      <div class="crop"><img src="img/pass.webp" alt="The Loon Pass with its reward tiers" data-de-alt="Der Loon Pass mit seinen Belohnungsstufen" loading="lazy"></div>
+    </div>
+    <div class="tile chests reveal">
+      <h3 data-de="Holz, Gold oder mythisch">Wooden, gold or mythic</h3>
+      <p data-de="Je besser die Truhe, desto größer die Chance auf einen legendären Ballon.">The better the chest, the better your odds of a legendary balloon.</p>
+      <div class="peek"><img src="img/chest-wooden.webp" alt="" loading="lazy"><img src="img/chest-gold.webp" alt="" loading="lazy"><img src="img/chest-mythic.webp" alt="" loading="lazy"></div>
+    </div>
+    <div class="tile private reveal">
+      <img class="vault" src="img/lock.webp" alt="">
+      <h3 data-de="Bleibt auf deinem iPhone">Stays on your iPhone</h3>
+      <p data-de="Punkte, Ballons und Fortschritt liegen nur auf deinem Gerät.">Your scores, balloons and progress are stored only on your device.</p>
+      <ul class="pills">
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg><span data-de="Kein Konto">No account</span></li>
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg><span data-de="Kein Tracking">No tracking</span></li>
+        <li><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg><span data-de="Keine Werbung">No ads</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="last reveal">
+    <div class="wrap">
+      <img class="balloon" src="img/balloon.webp" alt="">
+      <h2 data-de="Bereit zum Abheben?">Ready for lift-off?</h2>
+      <p data-de="Loon Rush kommt bald aufs iPhone.">Loon Rush is coming to iPhone soon.</p>
+      <span class="store"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><small data-de="Bald im">Coming soon to the</small>App Store</span></span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Viktor Rotgang</span>
+    <nav aria-label="Legal" data-de-aria="Rechtliches">
+      <a href="privacy.html" data-de-href="privacy.html#de" data-de="Datenschutz">Privacy</a>
+      <a href="terms.html" data-de-href="terms.html#de" data-de="Nutzungsbedingungen">Terms</a>
+      <a href="imprint.html" data-de-href="imprint.html#de" data-de="Impressum">Imprint</a>
+      <a href="support.html" data-de-href="support.html#de">Support</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add("js");
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------- Language: English by default, German on request or at #de ----------------
+  var lang = "en";
+  function setLang(next) {
+    lang = next;
+    root.lang = next;
+    document.querySelectorAll("[data-de]").forEach(function (el) {
+      if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+      el.innerHTML = next === "de" ? el.dataset.de : el.dataset.en;
+    });
+    [["src", "deSrc"], ["alt", "deAlt"], ["href", "deHref"], ["poster", "dePoster"], ["aria-label", "deAria"], ["data-label", "deLabel"]].forEach(function (pair) {
+      document.querySelectorAll("[data-" + pair[1].replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }) + "]").forEach(function (el) {
+        var key = "en" + pair[1].slice(2);
+        if (el.dataset[key] === undefined) el.dataset[key] = el.getAttribute(pair[0]);
+        el.setAttribute(pair[0], next === "de" ? el.dataset[pair[1]] : el.dataset[key]);
+      });
+    });
+    document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.set === next)); });
+    lightUp();
+    buildDeck();
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.set === lang) return;
+      history.replaceState(null, "", b.dataset.set === "de" ? "#de" : location.pathname);
+      setLang(b.dataset.set);
+    });
+  });
+
+  // ---------------- Hero: the headline lights up word by word ----------------
+  var timers = [];
+  function lightUp() {
+    var h1 = document.querySelector(".hero h1");
+    timers.forEach(clearTimeout); timers = [];
+    h1.innerHTML = h1.textContent.split(" ").map(function (w) { return '<span class="w">' + w + "</span>"; }).join(" ");
+    var words = h1.querySelectorAll(".w");
+    words.forEach(function (w, i) {
+      if (reduce) { w.classList.add("lit"); return; }
+      timers.push(setTimeout(function () { w.classList.add("lit"); }, 350 + i * 190));
+    });
+  }
+
+  if (reduce) document.querySelector(".hero video").pause();
+
+  // ---------------- Feed: balloons to swipe away, they come round again ----------------
+  // Image, name in the game, rarity, its German name, the rarity's color in the game.
+  var CARDS = [
+    ["koi", "Koi", "Epic", "Episch", "#B873FF"],
+    ["nature", "Nature Paradise", "Legendary", "Legendär", "#FFD940"],
+    ["sakura", "Sakura", "Rare", "Selten", "#59E673"],
+    ["phoenix", "Phoenix", "Epic", "Episch", "#B873FF"],
+    ["smiley", "Smiley", "Common", "Gewöhnlich", "#FFFFFF"],
+    ["abyss", "Abyss of Darkness", "Legendary", "Legendär", "#FFD940"],
+    ["sphere", "Sphere", "Epic", "Episch", "#B873FF"]
+  ];
+  var deck = document.querySelector(".deck"), stack = [], touched = false;
+  function restack() { stack.forEach(function (c, i) { c.style.setProperty("--i", Math.min(i, 3)); c.classList.toggle("gone", i > 2); }); }
+  function buildDeck() {
+    deck.innerHTML = "";
+    stack = CARDS.map(function (c) {
+      var el = document.createElement("div");
+      el.className = "card";
+      el.style.setProperty("--c", c[4]);
+      el.innerHTML = '<img src="img/skin-' + c[0] + '.webp" alt="" draggable="false"><b>' + c[1] + "</b><span>" + (lang === "de" ? c[3] : c[2]) + "</span>";
+      deck.appendChild(el);
+      drag(el);
+      return el;
+    });
+    restack();
+  }
+  function fling(card, dir, dy) {
+    card.style.transition = "";
+    card.style.transform = "translate(" + dir * 140 + "%," + (dy || 0) + "px) rotate(" + dir * 16 + "deg)";
+    card.style.opacity = "0";
+    stack.push(stack.shift());
+    restack();
+    setTimeout(function () {
+      card.style.transition = "none";
+      card.style.transform = ""; card.style.opacity = "";
+      card.offsetHeight;
+      card.style.transition = "";
+    }, 460);
+  }
+  function drag(card) {
+    var x0, y0, t0, dx = 0, dy = 0, live = false;
+    card.addEventListener("pointerdown", function (e) {
+      if (stack[0] !== card) return;
+      live = true; touched = true; finger.classList.remove("go"); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = dy = 0;
+      card.setPointerCapture(e.pointerId);
+      card.style.transition = "none";
+    });
+    card.addEventListener("pointermove", function (e) {
+      if (!live) return;
+      dx = e.clientX - x0; dy = (e.clientY - y0) * 0.4;
+      card.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + dx * 0.06 + "deg)";
+    });
+    function end() {
+      if (!live) return;
+      live = false;
+      var speed = Math.abs(dx) / Math.max(performance.now() - t0, 1);
+      if (Math.abs(dx) > card.offsetWidth * 0.28 || (speed > 0.45 && Math.abs(dx) > 12)) fling(card, dx < 0 ? -1 : 1, dy);
+      else { card.style.transition = ""; card.style.transform = ""; }
+    }
+    card.addEventListener("pointerup", end);
+    card.addEventListener("pointercancel", end);
+  }
+  deck.addEventListener("keydown", function (e) {
+    if (["ArrowLeft", "ArrowRight", "Enter", " "].indexOf(e.key) < 0) return;
+    e.preventDefault(); touched = true;
+    fling(stack[0], e.key === "ArrowLeft" ? -1 : 1);
+  });
+  // Until someone swipes, a finger shows how: it presses on the card, pulls it aside, and the card flies off.
+  var finger = document.querySelector(".finger"), demo = null, side = 1;
+  function show() {
+    if (touched) return;
+    side = -side;
+    var card = stack[0];
+    finger.style.setProperty("--dir", side);
+    finger.classList.remove("go"); finger.offsetWidth; finger.classList.add("go");
+    setTimeout(function () {
+      if (touched || stack[0] !== card) return;
+      card.style.transition = "transform 0.6s cubic-bezier(0.45, 0, 0.25, 1)";
+      card.style.transform = "translate(" + side * 26 + "%, -1%) rotate(" + side * 5 + "deg)";
+    }, 380);
+    setTimeout(function () { if (!touched && stack[0] === card) fling(card, side); }, 980);
+  }
+  if (!reduce) new IntersectionObserver(function (entries) {
+    clearInterval(demo);
+    if (entries[0].isIntersecting) { setTimeout(show, 600); demo = setInterval(show, 3800); }
+  }, { threshold: 0.6 }).observe(deck);
+
+  // ---------------- The five bosses take turns ----------------
+  var bossImgs = document.querySelectorAll(".boss img"), boss = 0, turns = null;
+  if (!reduce) new IntersectionObserver(function (entries) {
+    clearInterval(turns);
+    if (entries[0].isIntersecting) turns = setInterval(function () {
+      bossImgs[boss].classList.remove("on");
+      boss = (boss + 1) % bossImgs.length;
+      bossImgs[boss].classList.add("on");
+    }, 3000);
+  }).observe(document.querySelector(".boss"));
+
+  // ---------------- Steps: the sticky phone follows the step in the middle of the screen ----------------
+  var stageImgs = document.querySelectorAll(".steps .stage img");
+  var steps = document.querySelectorAll(".step");
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      steps.forEach(function (s) { s.classList.toggle("on", s === e.target); });
+      stageImgs.forEach(function (img, i) { img.classList.toggle("on", String(i) === e.target.dataset.i); });
+    });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  steps.forEach(function (s) { io.observe(s); });
+
+  // ---------------- Sections rise in once ----------------
+  var rise = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); rise.unobserve(e.target); } });
+  }, { rootMargin: "0px 0px -12% 0px" });
+  document.querySelectorAll(".reveal").forEach(function (el) { rise.observe(el); });
+
+  setLang(location.hash === "#de" ? "de" : "en");
+})();
+</script>
+<script src="game.js"></script>
+</body>
+</html>

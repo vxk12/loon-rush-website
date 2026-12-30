@@ -1,0 +1,175 @@
+/* The layout of Emba's legal pages in Loon Rush's colors. */
+:root {
+  --ground: #070B1E;
+  --raised: #121A3A;
+  --ink: #FFFFFF;
+  --ink-soft: #B4C0E4;
+  --line: #27325F;
+  --accent: #FF8F2B;
+  --accent-ink: #2B1200;
+  --accent-lip: #B4560C;
+  --rounded: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --measure: 68ch;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 64px) clamp(16px, 5vw, 32px) 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+a { color: inherit; }
+
+/* ---------------- Kopf: Ballon und Name ---------------- */
+
+.masthead { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.masthead img { width: clamp(48px, 12vw, 62px); }
+.wordmark { color: inherit; text-decoration: none; font-family: var(--rounded); font-weight: 900; letter-spacing: -0.02em; font-size: clamp(2rem, 7vw, 2.8rem); line-height: 1; }
+.masthead .spacer { flex: 1; }
+
+/* ---------------- Sprache ---------------- */
+
+.langbar { display: flex; gap: 8px; }
+.langbar button {
+  font-family: var(--rounded);
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 16px;
+  cursor: pointer;
+}
+.langbar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.langbar button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------------- Reiter ---------------- */
+
+nav { display: flex; flex-wrap: wrap; gap: 10px; }
+nav a {
+  font-family: var(--rounded);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--raised);
+  border-radius: 14px;
+  padding: 11px 18px;
+  box-shadow: 0 4px 0 var(--line);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+nav a:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--line); }
+nav a:active { transform: translateY(4px); box-shadow: 0 0 0 var(--line); }
+nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+nav a.is-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-lip); }
+
+/* ---------------- Abschnitte ---------------- */
+
+.lang { display: flex; flex-direction: column; gap: 56px; }
+/* Sonst gewinnt display:flex gegen hidden und beide Sprachen stehen untereinander. */
+.lang[hidden] { display: none; }
+section { scroll-margin-top: 24px; }
+.head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.head i {
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-family: var(--rounded);
+  font-weight: 900; font-style: normal; font-size: 1.1rem;
+  color: var(--accent-ink); background: var(--accent);
+}
+
+h2 {
+  font-family: var(--rounded);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  margin: 0;
+  text-wrap: balance;
+}
+.lede { max-width: var(--measure); margin: 0 0 24px; color: var(--ink-soft); }
+
+.blocks { display: flex; flex-direction: column; gap: 16px; }
+.block { background: var(--raised); border-radius: 18px; padding: 20px 22px; }
+.block h3 {
+  font-family: var(--rounded);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+}
+.block p { margin: 0 0 10px; max-width: var(--measure); }
+.block p:last-child { margin-bottom: 0; }
+.block ul { margin: 0 0 10px; padding-left: 1.25em; }
+.block li { margin-bottom: 6px; }
+
+.fields { display: grid; gap: 12px; }
+@media (min-width: 620px) { .fields { grid-template-columns: 1fr 1fr; } }
+.field { background: var(--raised); border-radius: 14px; padding: 14px 16px; }
+.field b {
+  display: block;
+  font-family: var(--rounded);
+  font-weight: 800;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+footer {
+  border-top: 2px solid var(--line);
+  padding-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+footer b { font-family: var(--rounded); font-weight: 900; font-size: 1.1rem; color: var(--ink); }
+
+.home { font-family: var(--rounded); font-weight: 800; font-size: 0.95rem; text-decoration: none; color: var(--ink-soft); }
+.home:hover { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
+
+/* ---------------- Contact form ---------------- */
+
+.contact { display: grid; gap: 14px; margin-top: 20px; }
+.contact label { display: grid; gap: 6px; font-family: var(--rounded); font-weight: 800; font-size: 0.9rem; }
+.contact input, .contact textarea {
+  width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--ground); color: var(--ink); font: 400 1rem/1.5 var(--text);
+}
+.contact textarea { min-height: 140px; resize: vertical; }
+.contact input:focus-visible, .contact textarea:focus-visible, .contact button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.contact .trap { position: absolute; left: -9999px; }
+.contact button {
+  justify-self: start; border: 0; border-radius: 14px; padding: 13px 22px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-lip);
+  font-family: var(--rounded); font-weight: 800; font-size: 1rem; transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.contact button:active { transform: translateY(4px); box-shadow: 0 0 0 var(--accent-lip); }
+.contact button:disabled { opacity: 0.6; cursor: default; }
+.contact small { color: var(--ink-soft); }
+.contact .answer { font-weight: 700; }
+.contact .answer:empty { display: none; }
